@@ -159,7 +159,7 @@ class MainMenuState extends MusicBeatState
 			Conductor.songPosition = FlxG.sound.music.time;
 
 		if (FlxG.sound.music.volume < 0.8)
-			FlxG.sound.music.volume = Math.min(FlxG.sound.music.volume.volume + 0.5 * elapsed, 0.8);
+			FlxG.sound.music.volume = Math.min(FlxG.sound.music.volume + 0.5 * elapsed, 0.8);
 
 		if (!selectedSomethin)
 		{
@@ -419,7 +419,7 @@ class MainMenuState extends MusicBeatState
 	function changeItem(change:Int = 0)
 	{
 		if(change != 0) curColumn = CENTER;
-		curSelected = FlxMath.wrap(curSelected + change + change, 0, optionShit.length - 1);
+		curSelected = FlxMath.wrap(curSelected + change, 0, optionShit.length - 1);
 		FlxG.sound.play(Paths.sound('scrollMenu'));
 
 		for (item in menuItems)

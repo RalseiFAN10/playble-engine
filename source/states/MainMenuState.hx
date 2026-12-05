@@ -54,6 +54,14 @@ class MainMenuState extends MusicBeatState
 
 		persistentUpdate = persistentDraw = true;
 
+		// Sync Conductor to menu music so beatHit works with any BPM
+		if (FlxG.sound.music != null)
+		{
+			Conductor.songPosition = FlxG.sound.music.time;
+			// Default menu song BPM (freakyMenu). Change this if you use a different track.
+			Conductor.bpm = 102;
+		}
+
 		var yScroll:Float = 0.25;
 		var bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
@@ -146,6 +154,10 @@ class MainMenuState extends MusicBeatState
 	var timeNotMoving:Float = 0;
 	override function update(elapsed:Float)
 	{
+		// Keep Conductor in sync with menu music (supports any BPM)
+		if (FlxG.sound.music != null && FlxG.sound.music.playing)
+			Conductor.songPosition = FlxG.sound.music.time;
+
 		if (FlxG.sound.music.volume < 0.8)
 			FlxG.sound.music.volume = Math.min(FlxG.sound.music.volume + 0.5 * elapsed, 0.8);
 
@@ -221,6 +233,7 @@ class MainMenuState extends MusicBeatState
 				}
 			}
 			else
+	 mixed
 			{
 				timeNotMoving += elapsed;
 				if(timeNotMoving > 2) FlxG.mouse.visible = false;
@@ -351,11 +364,64 @@ class MainMenuState extends MusicBeatState
 		super.update(elapsed);
 	}
 
+	/**
+	 * Called every beat. Makes the menu buttons bounce/dance to the music.
+	 * Works with any BPM because Conductor tracks the song.
+	 */
+	override function beatHit()
+	{
+		super.beatHit();
+
+		if (selectedSomethin) return;
+
+		// Bounce strength
+		var selectedScale:Float = 1.12;   // selected button jumps more
+		var normalScale:Float = 1.06;    // other buttons smaller bounce
+		var bounceTime:Float = 0.25;     // how fast they return
+
+		// Bounce center menu items
+		for (i in 0...menuItems.length)
+		{
+			var item = menuItems.members[i];
+			if (item == null) continue;
+
+			var isSelected = (curColumn == CENTER && i == curSelected);
+			var targetScale = isSelected ? selectedScale : normalScale;
+
+			// Cancel any running scale tween
+			FlxTween.cancelTweensOf(item.scale);
+
+			item.scale.set(targetScale, targetScale);
+			FlxTween.tween(item.scale, {x: 1, y: 1}, bounceTime, {
+				ease: FlxEase.quadOut
+			});
+		}
+
+		// Bounce left & right items too
+		if (leftItem != null)
+		{
+			var isSelected = (curColumn == LEFT);
+			var targetScale = isSelected ? selectedScale : normalScale;
+			FlxTween.cancelTweensOf(leftItem.scale);
+			leftItem.scale.set(targetScale, targetScale);
+			FlxTween.tween(leftItem.scale, {x: 1, y: 1}, bounceTime, {ease: FlxEase.quadOut});
+		}
+
+		if (rightItem != null)
+		{
+			var isSelected = (curColumn == RIGHT);
+			var targetScale = isSelected ? selectedScale : normalScale;
+			FlxTween.cancelTweensOf(rightItem.scale);
+			rightItem.scale.set(targetScale, targetScale);
+			FlxTween.tween(rightItem.scale, {x: 1, y: 1}, bounceTime, {ease: FlxEase.quadOut});
+		}
+	}
+
 	function changeItem(change:Int = 0)
 	{
 		if(change != 0) curColumn = CENTER;
 		curSelected = FlxMath.wrap(curSelected + change, 0, optionShit.length - 1);
-		FlxG.sound.play(Paths.sound('scrollMenu'));
+		G.sound.play(Paths.sound('scrollMenu'));
 
 		for (item in menuItems)
 		{
